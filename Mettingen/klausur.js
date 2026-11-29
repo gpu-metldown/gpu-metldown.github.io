@@ -146,7 +146,7 @@ function renderTask(t, ti){
       if (i % 2 === 0) { body += p; return; }
       const opts = p.split('|').map(s => s.trim()), ci = opts.findIndex(o => o.startsWith('*'));
       const clean = opts.map(o => o.replace(/^\*/, '')), key = `t${ti}c${k}`, letter = String.fromCharCode(97 + k);
-      gaps.push({key, clean, ans: clean[ci], idx: i, letter});
+      gaps.push({key, clean, ans: clean[ci], alts: [clean[ci]], idx: i, letter});
       body += `<span class="cl">(${letter})&nbsp;<select class="pick" id="${key}" aria-label="Lücke ${letter}"><option value="">…</option>${clean.map(o => `<option>${esc(o)}</option>`).join('')}</select></span>`;
       k++;
     });
@@ -158,7 +158,7 @@ function renderTask(t, ti){
       own.push({
         key: g.key, task: ti, label: `Aufgabe ${n}, Lücke (${g.letter})`,
         get: () => $(g.key).value, set: v => { $(g.key).value = v || ''; },
-        check: v => v === g.ans,
+        check: v => g.alts.includes(v),
         mark: ok => { $(g.key).classList.remove('ok', 'bad'); $(g.key).classList.add(ok ? 'ok' : 'bad');
           const nx = $(g.key).nextElementSibling; if (nx && nx.classList.contains('sol')) nx.remove();
           if (!ok) $(g.key).insertAdjacentHTML('afterend', `<span class="sol">${esc(g.ans)}</span>`); },
@@ -194,7 +194,7 @@ function renderTask(t, ti){
   else if (t.type === 'gaps') {
     const parts = t.text.split(/\{([^}]*)\}/); // text, ans, text, ans, ...
     const gaps = [];
-    for (let i = 1; i < parts.length; i += 2) gaps.push({ans: parts[i], stem: (parts[i - 1].match(LETTERS) || [''])[0], idx: i});
+    for (let i = 1; i < parts.length; i += 2) { const alts = parts[i].split('|'); parts[i] = alts[0]; gaps.push({ans: alts[0], alts, stem: (parts[i - 1].match(LETTERS) || [''])[0], idx: i}); }
     let body = '';
     parts.forEach((p, i) => {
       if (i % 2 === 0) { body += esc(p); return; }
@@ -212,7 +212,7 @@ function renderTask(t, ti){
       own.push({
         key, task: ti, label: `Aufgabe ${n} (C-Test), Lücke ${k + 1}`,
         get: () => $(key).value.trim(), set: v => { $(key).value = v || ''; },
-        check: v => v === g.ans,   // streng wie im echten Test: nur die fehlenden Buchstaben
+        check: v => g.alts.includes(v),   // streng wie im echten Test: nur die fehlenden Buchstaben
         mark: ok => {
           const inp = $(key); inp.classList.remove('ok', 'bad'); inp.classList.add(ok ? 'ok' : 'bad');
           const nx = inp.nextElementSibling; if (nx && nx.classList.contains('sol')) nx.remove();
